@@ -1,0 +1,13 @@
+{
+  "name": "studysprint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A source-grounded AI study quiz for SLAY HACKS 2026",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <meta name="description" content="Turn your class notes into a short quiz, with the original passage beside every answer.">
+    <title>StudySprint — Turn your notes into a quiz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="StudySprint home">
+        <span class="brand-mark" aria-hidden="true">s.</span>
+        <span>StudySprint</span>
+      </a>
+      <div class="header-right">
+        <span id="mode-label" class="header-note">Checking study mode…</span>
+        <a class="header-link" href="#study">Make a quiz <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow"><span aria-hidden="true">✳</span> A study tool for your own material</p>
+          <h1 id="page-title">Find what you’re<br><em>sure you know.</em></h1>
+          <p>Turn your notes into practice. Find confident mistakes, revisit the source, and try a different question.</p>
+          <a class="primary-button intro-button" href="#study">Make a quiz <span aria-hidden="true">↗</span></a>
+          <p class="intro-caption">No account needed <span aria-hidden="true">/</span> 3 or 5 questions</p>
+        </div>
+
+        <div class="notebook-illustration" aria-label="Illustration of study notes about active recall">
+          <div class="book-cover">
+            <div class="book-spine" aria-hidden="true"></div>
+            <div class="notebook-page">
+              <div class="notebook-heading"><span>STUDY NOTES</span><span>01 / 05</span></div>
+              <p class="notebook-subject">Learning &amp; memory</p>
+              <div class="notebook-rule"></div>
+              <p class="notebook-title">Active recall</p>
+              <p class="notebook-text">Retrieving information from memory <span>without looking</span> at the material.</p>
+              <p class="notebook-annotation">Try it: close your notes<br>and explain it back.</p>
+              <div class="notebook-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="notebook-footer"><span>CLASS NOTES</span><span>p. 01</span></div>
+            </div>
+          </div>
+          <div class="paper-tab" aria-hidden="true">REVIEW<br>THIS</div>
+          <p class="illustration-caption">A little practice, straight from the page <span aria-hidden="true">↗</span></p>
+        </div>
+      </section>
+
+      <section class="study-section" id="study" aria-labelledby="study-title">
+        <div class="section-intro">
+          <div><p class="section-kicker">The study desk <span> / 01</span></p><h2 id="study-title">Bring your notes.</h2></div>
+          <p>Paste a passage, then choose a quiz or flashcards made from your notes.</p>
+        </div>
+        <div class="workspace" aria-label="Study session">
+          <section class="notes-panel" id="notes-panel" aria-labelledby="notes-title">
+            <div class="panel-heading">
+              <div><p class="step-label"><span>01</span> Your material</p><h3 id="notes-title">Start with a passage</h3></div>
+              <span class="page-number">NOTES / 01</span>
+            </div>
+            <p class="panel-copy">Paste class notes or a study guide. A few complete definitions work well in local demo mode.</p>
+            <label class="sr-only" for="notes">Your study notes</label>
+            <textarea id="notes" maxlength="20000" placeholder="Paste your notes here…&#10;&#10;For example: Active recall is the practice of retrieving information from memory." spellcheck="true"></textarea>
+            <div class="input-meta">
+              <span id="character-count">0 / 20,000 characters</span>
+              <button class="text-button" id="sample-button" type="button">Use sample notes <span aria-hidden="true">↗</span></button>
+            </div>
+            <div class="study-options">
+              <label class="length-control" for="activity">Study activity
+                <select id="activity">
+                  <option value="quiz">Quiz</option>
+                  <option value="teachback">Teach-back quiz</option>
+                  <option value="cards">Flashcards</option>
+                </select>
+              </label>
+              <label class="length-control" id="style-control" for="question-style">Question style
+                <select id="question-style">
+                  <option value="definition">Definition</option>
+                  <option value="application">Application</option>
+                  <option value="mixed">Mixed</option>
+                </select>
+              </label>
+            </div>
+            <p class="option-note" id="style-note">Checking available question styles…</p>
+            <div class="form-controls">
+              <label class="length-control" for="question-count">Number of items
+                <select id="question-count">
+                  <option value="3">3 items</option>
+                  <option value="5">5 items</option>
+                </select>
+              </label>
+              <button class="primary-button" id="generate-button" type="button" disabled>
+                Create quiz <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <p class="minimum-note" id="minimum-note">Add at least 120 characters to make a quiz.</p>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+            <p class="privacy-note" id="privacy-note">StudySprint doesn’t save your notes.</p>
+            <div class="conflict-controls">
+              <button class="outline-button" id="conflict-button" type="button" disabled>Find possible conflicts</button>
+              <p class="option-note">AI mode sends these notes to your provider. Results are suggestions to check, not a guarantee.</p>
+              <div id="conflict-results" aria-live="polite"></div>
+            </div>
+            <section class="source-panel" id="source-panel" hidden aria-labelledby="source-title">
+              <div class="source-heading"><h4 id="source-title">Your submitted notes</h4><span id="source-label"></span></div>
+              <p class="source-description" id="source-description"></p>
+              <div class="source-text" id="source-text"></div>
+            </section>
+          </section>
+
+          <section class="session-panel" id="session-panel" aria-live="polite">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-heading"><p class="step-label"><span>02</span> Your quiz</p><span class="page-number">QUIZ / 02</span></div>
+              <div class="empty-content">
+                <span class="empty-index" aria-hidden="true">Q.</span>
+                <h3>Your study session<br>will appear here.</h3>
+                <p>Every question and flashcard includes a passage from your notes.</p>
+              </div>
+              <div class="empty-foot"><span>Read</span><span>Recall</span><span>Review</span></div>
+            </div>
+            <div id="quiz-view" hidden></div>
+            <div id="results-view" hidden></div>
+          </section>
+        </div>
+        <p class="study-disclaimer">StudySprint checks that each source quote appears in your notes. Review the explanation against the original material, too.</p>
+        <section class="saved-study" aria-labelledby="saved-title">
+          <div class="source-heading"><h3 id="saved-title">Study history</h3><span>On this browser only</span></div>
+          <p>Save confidence totals or schedule missed questions from a quiz recap. Nothing is saved unless you choose to. Scheduled questions include their source excerpts and appear here when due; there are no background alerts.</p>
+          <div id="saved-status" role="status"></div>
+          <div id="calibration-history"></div>
+          <div id="scheduled-reviews"></div>
+          <button class="text-button" id="clear-history" type="button" hidden>Delete saved study data ↗</button>
+        </section>
+      </section>
+
+      <section class="how-section" aria-labelledby="how-title">
+        <div class="how-heading">
+          <p class="section-kicker">How it works <span> / 02</span></p>
+          <h2 id="how-title">From a page<br>to practice.</h2>
+          <p>A short loop for checking what you remember and finding what needs another look.</p>
+        </div>
+        <ol class="how-list">
+          <li><span class="how-number">01</span><div><h3>Paste your notes</h3><p>Start with definitions, lecture notes, or a section of your study guide.</p></div></li>
+          <li><span class="how-number">02</span><div><h3>Practice your way</h3><p>Choose a short quiz or flip through flashcards from your notes.</p></div></li>
+          <li><span class="how-number">03</span><div><h3>Return to the source</h3><p>Read the quoted passage with each answer, then review what you missed.</p></div></li>
+        </ol>
+      </section>
+
+      <section class="closing-note" aria-labelledby="closing-title">
+        <span class="closing-mark" aria-hidden="true">“</span>
+        <div><p class="section-kicker">A note on your notes</p><h2 id="closing-title">Keep the source close.</h2><p>StudySprint only saves study data in your browser when you choose to. In AI mode, notes and explanations are sent to the configured provider.</p></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-brand">StudySprint<span>.</span></span>
+      <span>A study tool for your own notes</span>
+      <span>SLAY HACKS 2026</span>
+    </footer>
+    <section id="print-sheet" aria-label="Printable study sheet"></section>
+  </body>
+</html>
