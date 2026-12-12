@@ -91,6 +91,58 @@ test("status endpoint distinguishes local demo mode", async () => {
   });
 });
 
+test("Gemini mode sends requests to Gemini and reports provider errors", async () => {
+  const originalFetch = global.fetch;
+  const requests = [];
+  let providerStatus = 200;
+  global.fetch = async (url, options) => {
+    if (url !== "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions") {
+      return originalFetch(url, options);
+    }
+    requests.push(options);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ questions: makeLocalQuestions(notes, 3) }) } }]
+    }), { status: providerStatus, headers: { "content-type": "application/json" } });
+  };
+  try {
+    await withServer(async (origin) => {
+      assert.deepEqual(await (await fetch(`${origin}/api/status`)).json(), {
+        mode: "ai", model: "gemini-3.1-flash-lite"
+      });
+      const generate = () => fetch(`${origin}/api/generate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ notes, count: 3 })
+      });
+      const result = await generate();
+      assert.equal(result.status, 200);
+      assert.equal((await result.json()).mode, "ai");
+      assert.equal(requests[0].headers.authorization, "Bearer test-key");
+      assert.equal(JSON.parse(requests[0].body).model, "gemini-3.1-flash-lite");
+      assert.deepEqual(JSON.parse(requests[0].body).response_format, { type: "json_object" });
+      providerStatus = 429;
+      const limited = await generate();
+      assert.equal(limited.status, 502);
+      assert.match((await limited.json()).error, /HTTP 429/);
+    }, { GEMINI_API_KEY: "test-key" });
+    providerStatus = 200;
+    await withServer(async (origin) => {
+      assert.deepEqual(await (await fetch(`${origin}/api/status`)).json(), {
+        mode: "ai", model: "custom-model"
+      });
+      const result = await fetch(`${origin}/api/generate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ notes, count: 3 })
+      });
+      assert.equal(result.status, 200);
+      assert.equal(JSON.parse(requests.at(-1).body).model, "custom-model");
+    }, { GEMINI_API_KEY: "test-key", GEMINI_MODEL: "custom-model" });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test("local flashcards contain terms and definitions from their evidence", async () => {
   await withServer(async (origin) => {
     const response = await fetch(`${origin}/api/generate`, {
@@ -136,7 +188,7 @@ test("AI mode requests the selected style and validates returned flashcards", as
   });
   await new Promise((resolve) => provider.listen(0, "127.0.0.1", resolve));
   try {
-    const env = { OPENAI_API_KEY: "test-key", OPENAI_BASE_URL: `http://127.0.0.1:${provider.address().port}` };
+    const env = { GEMINI_API_KEY: "test-key", GEMINI_BASE_URL: `http://127.0.0.1:${provider.address().port}` };
     await withServer(async (origin) => {
       const request = (body) => fetch(`${origin}/api/generate`, {
         method: "POST",
@@ -197,7 +249,7 @@ test("repair checks reasoning, sources, and the new question", async () => {
   });
   await new Promise((resolve) => provider.listen(0, "127.0.0.1", resolve));
   try {
-    const env = { OPENAI_API_KEY: "test-key", OPENAI_BASE_URL: `http://127.0.0.1:${provider.address().port}` };
+    const env = { GEMINI_API_KEY: "test-key", GEMINI_BASE_URL: `http://127.0.0.1:${provider.address().port}` };
     await withServer(async (origin) => {
       const request = (overrides = {}) => fetch(`${origin}/api/repair`, {
         method: "POST",
@@ -254,7 +306,7 @@ test("contradiction check requires AI and validates both quoted passages", async
       assert.deepEqual((await (await request()).json()).conflicts, []);
       content = { conflicts: [{ first: notes.split("\n")[0], second: "A fabricated passage not present in the notes.", explanation: "These descriptions are incompatible." }] };
       assert.equal((await request()).status, 502);
-    }, { OPENAI_API_KEY: "test-key", OPENAI_BASE_URL: `http://127.0.0.1:${provider.address().port}` });
+    }, { GEMINI_API_KEY: "test-key", GEMINI_BASE_URL: `http://127.0.0.1:${provider.address().port}` });
   } finally {
     await new Promise((resolve, reject) => provider.close((error) => error ? reject(error) : resolve()));
   }

@@ -21,7 +21,7 @@ Built as an individual submission concept for **SLAY HACKS 2026**.
 - Review missed questions in a new round, see a map of passages cited by the original quiz, and print a study sheet of missed questions and evidence.
 - Flip through flashcards made from terms and definitions in your notes.
 - Choose definition, application, or mixed question styles in AI mode. Local demo mode supports definition questions.
-- Use local demo mode without an API key, or enable AI generation with a server-side OpenAI API key.
+- Use local demo mode without an API key, or enable AI generation with a server-side Gemini API key.
 - No accounts, analytics, or server-side database. Browser study history is opt-in.
 
 ## Run locally
@@ -42,23 +42,23 @@ npm test
 
 ## Enable AI generation (optional)
 
-The app uses the OpenAI Chat Completions API from the server. The API key is never sent to the browser.
+The app uses the Gemini API from the server. The API key is never sent to the browser. Get a key from [Google AI Studio](https://aistudio.google.com/apikey).
 
 ```sh
 cp .env.example .env
 ```
 
-Set `OPENAI_API_KEY` and, optionally, `OPENAI_MODEL` in your environment, then start the server. Node does not load `.env` files automatically; export the variables in your shell or use your preferred local environment manager. For example:
+Set `GEMINI_API_KEY` and, optionally, `GEMINI_MODEL` in your environment, then start the server. Node does not load `.env` files automatically; export the variables in your shell or use your preferred local environment manager. Existing `OPENAI_*` settings no longer enable AI mode. For example:
 
 ```sh
-export OPENAI_API_KEY="your-key"
-export OPENAI_MODEL="gpt-4o-mini"
+export GEMINI_API_KEY="your-key"
+export GEMINI_MODEL="gemini-3.1-flash-lite"
 npm start
 ```
 
-The status indicator changes to **AI-powered** when a key is configured. AI mode sends the submitted notes to the configured OpenAI-compatible provider for quiz generation. Do not paste sensitive notes unless you are comfortable with that provider's data practices. Scheduled reviews save source excerpts locally only when you choose to schedule them.
+The status indicator changes to **AI-powered** when a key is configured. The default model has a [free tier](https://ai.google.dev/gemini-api/docs/pricing) subject to availability and rate limits; paid plans or other models may incur charges. Check your Google AI Studio project and current pricing before use. Google may use free-tier content to improve its products: do not submit sensitive notes. Scheduled reviews save source excerpts locally only when you choose to schedule them.
 
-For an OpenAI-compatible endpoint, set `OPENAI_BASE_URL` to its Chat Completions URL. Keep all keys in server-side environment variables and never commit them.
+Keep all keys in server-side environment variables and never commit them.
 
 ## Grounding and limitations
 

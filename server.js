@@ -5,6 +5,7 @@ const path = require("node:path");
 const PUBLIC_DIR = path.join(__dirname, "public");
 const MAX_BODY_BYTES = 24_000;
 const MAX_NOTES_LENGTH = 20_000;
+const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -187,16 +188,16 @@ function validateCards(value, notes, count) {
 }
 
 async function requestAiJson(env, messages) {
-  const endpoint = (env.OPENAI_BASE_URL || "https://api.openai.com/v1/chat/completions").replace(/\/+$/, "");
+  const endpoint = (env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions").replace(/\/+$/, "");
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${env.OPENAI_API_KEY}`,
+      authorization: `Bearer ${env.GEMINI_API_KEY}`,
       "content-type": "application/json"
     },
     signal: AbortSignal.timeout(45_000),
     body: JSON.stringify({
-      model: env.OPENAI_MODEL || "gpt-4o-mini",
+      model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
       temperature: 0.3,
       response_format: { type: "json_object" },
       messages
@@ -294,14 +295,14 @@ function createServer({ env = process.env } = {}) {
     const url = new URL(request.url, "http://localhost");
     if (request.method === "GET" && url.pathname === "/api/status") {
       return sendJson(response, 200, {
-        mode: env.OPENAI_API_KEY ? "ai" : "local",
-        model: env.OPENAI_API_KEY ? env.OPENAI_MODEL || "gpt-4o-mini" : null
+        mode: env.GEMINI_API_KEY ? "ai" : "local",
+        model: env.GEMINI_API_KEY ? env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL : null
       });
     }
 
     if (request.method === "POST" && url.pathname === "/api/contradictions") {
       try {
-        if (!env.OPENAI_API_KEY) return sendJson(response, 503, { error: "AI mode is required to find possible conflicts." });
+        if (!env.GEMINI_API_KEY) return sendJson(response, 503, { error: "AI mode is required to find possible conflicts." });
         const body = await readJson(request);
         const notes = typeof body?.notes === "string" ? body.notes.trim() : "";
         if (notes.length < 120 || notes.length > MAX_NOTES_LENGTH) {
@@ -317,7 +318,7 @@ function createServer({ env = process.env } = {}) {
 
     if (request.method === "POST" && url.pathname === "/api/repair") {
       try {
-        if (!env.OPENAI_API_KEY) {
+        if (!env.GEMINI_API_KEY) {
           return sendJson(response, 503, { error: "AI mode is required to compare reasoning and generate a new question." });
         }
         const body = await readJson(request);
@@ -364,7 +365,7 @@ function createServer({ env = process.env } = {}) {
           return sendJson(response, 400, { error: "Choose a valid study activity and question style." });
         }
 
-        const mode = env.OPENAI_API_KEY ? "ai" : "local";
+        const mode = env.GEMINI_API_KEY ? "ai" : "local";
         if (mode === "local" && activity === "quiz" && style !== "definition") {
           return sendJson(response, 400, { error: "Application and mixed questions require AI mode. Local demo mode supports definition questions." });
         }
@@ -417,7 +418,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
   createServer().listen(port, () => {
     console.log(`StudySprint is running at http://localhost:${port}`);
-    console.log(process.env.OPENAI_API_KEY ? "Generation mode: AI" : "Generation mode: local demo");
+    console.log(process.env.GEMINI_API_KEY ? "Generation mode: AI" : "Generation mode: local demo");
   });
 }
 
