@@ -86,6 +86,15 @@ h1 em { color: var(--accent); font-weight: 400; }
 .page-number { color: #77766d; font-size: 9px; letter-spacing: .08em; white-space: nowrap; }
 .panel-heading h3, .empty-state h3 { margin: 13px 0 0; font-family: "Newsreader", Georgia, serif; font-size: 30px; font-weight: 400; letter-spacing: -.03em; line-height: 1.1; }
 .panel-copy { max-width: 53ch; margin: 11px 0 21px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.upload-label { display: block; margin-bottom: 8px; color: var(--ink); font-size: 11px; font-weight: 700; }
+.file-input { display: block; width: 100%; color: var(--muted); font: inherit; font-size: 11px; }
+.file-input::file-selector-button { margin-right: 10px; padding: 8px 11px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.file-input::file-selector-button:hover { border-color: var(--accent); }
+.upload-help { margin: 8px 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.upload-help:last-of-type { margin-bottom: 16px; }
+.pdf-pages { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.pdf-pages label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.pdf-pages input { width: 75px; min-height: 38px; padding: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
 textarea { display: block; width: 100%; min-height: 220px; resize: vertical; padding: 16px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.7; }
 textarea::placeholder { color: #85857c; }
 textarea:hover, select:hover { border-color: var(--accent); }

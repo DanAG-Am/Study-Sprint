@@ -31,7 +31,7 @@
           <h1 id="page-title">Find what you’re<br><em>sure you know.</em></h1>
           <p>Turn your notes into practice. Find confident mistakes, revisit the source, and try a different question.</p>
           <a class="primary-button intro-button" href="#study">Make a quiz <span aria-hidden="true">↗</span></a>
-          <p class="intro-caption">No account needed <span aria-hidden="true">/</span> 3 or 5 questions</p>
+          <p class="intro-caption">No account needed <span aria-hidden="true">/</span> Up to 3 or 5 questions</p>
         </div>
 
         <div class="notebook-illustration" aria-label="Illustration of study notes about active recall">
@@ -56,7 +56,7 @@
       <section class="study-section" id="study" aria-labelledby="study-title">
         <div class="section-intro">
           <div><p class="section-kicker">The study desk <span> / 01</span></p><h2 id="study-title">Bring your notes.</h2></div>
-          <p>Paste a passage, then choose a quiz or flashcards made from your notes.</p>
+          <p>Paste a passage or import a file, then choose a quiz or flashcards made from your notes.</p>
         </div>
         <div class="workspace" aria-label="Study session">
           <section class="notes-panel" id="notes-panel" aria-labelledby="notes-title">
@@ -64,7 +64,16 @@
               <div><p class="step-label"><span>01</span> Your material</p><h3 id="notes-title">Start with a passage</h3></div>
               <span class="page-number">NOTES / 01</span>
             </div>
-            <p class="panel-copy">Paste class notes or a study guide. A few complete definitions work well in local demo mode.</p>
+            <p class="panel-copy">Paste class notes or import a study guide. A few complete definitions work well in local demo mode.</p>
+            <label class="upload-label" for="notes-file">Import notes from a file</label>
+            <input id="notes-file" class="file-input" type="file" accept=".txt,.md,.pdf,.docx" aria-describedby="upload-help upload-status">
+            <p class="upload-help" id="upload-help">TXT, Markdown, PDF, or DOCX; up to 5 MB. Import replaces the text below.</p>
+            <div class="pdf-pages" id="pdf-pages" hidden>
+              <label for="pdf-start-page">PDF pages from <input id="pdf-start-page" type="number" min="1" value="1"></label>
+              <label for="pdf-end-page">to <input id="pdf-end-page" type="number" min="1"></label>
+              <button class="outline-button" id="pdf-import-pages" type="button">Import pages</button>
+            </div>
+            <p class="upload-help" id="upload-status" role="status" aria-live="polite"></p>
             <label class="sr-only" for="notes">Your study notes</label>
             <textarea id="notes" maxlength="20000" placeholder="Paste your notes here…&#10;&#10;For example: Active recall is the practice of retrieving information from memory." spellcheck="true"></textarea>
             <div class="input-meta">
@@ -91,8 +100,8 @@
             <div class="form-controls">
               <label class="length-control" for="question-count">Number of items
                 <select id="question-count">
-                  <option value="3">3 items</option>
-                  <option value="5">5 items</option>
+                  <option value="3">Up to 3 items</option>
+                  <option value="5">Up to 5 items</option>
                 </select>
               </label>
               <button class="primary-button" id="generate-button" type="button" disabled>
@@ -128,7 +137,7 @@
             <div id="results-view" hidden></div>
           </section>
         </div>
-        <p class="study-disclaimer">StudySprint checks that each source quote appears in your notes. Review the explanation against the original material, too.</p>
+        <p class="study-disclaimer">StudySprint checks that each source quote appears in your notes. Review answers and explanations against the original material, too.</p>
         <section class="saved-study" aria-labelledby="saved-title">
           <div class="source-heading"><h3 id="saved-title">Study history</h3><span>On this browser only</span></div>
           <p>Save confidence totals or schedule missed questions from a quiz recap. Nothing is saved unless you choose to. Scheduled questions include their source excerpts and appear here when due; there are no background alerts.</p>
@@ -146,7 +155,7 @@
           <p>A short loop for checking what you remember and finding what needs another look.</p>
         </div>
         <ol class="how-list">
-          <li><span class="how-number">01</span><div><h3>Paste your notes</h3><p>Start with definitions, lecture notes, or a section of your study guide.</p></div></li>
+          <li><span class="how-number">01</span><div><h3>Bring your notes</h3><p>Paste or import definitions, lecture notes, or a section of your study guide.</p></div></li>
           <li><span class="how-number">02</span><div><h3>Practice your way</h3><p>Choose a short quiz or flip through flashcards from your notes.</p></div></li>
           <li><span class="how-number">03</span><div><h3>Return to the source</h3><p>Read the quoted passage with each answer, then review what you missed.</p></div></li>
         </ol>

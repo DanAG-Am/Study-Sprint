@@ -7,6 +7,12 @@ const SAMPLE_NOTES = [
 ].join("\n");
 
 const notesInput = document.querySelector("#notes");
+const notesFile = document.querySelector("#notes-file");
+const uploadStatus = document.querySelector("#upload-status");
+const pdfPages = document.querySelector("#pdf-pages");
+const pdfStartPage = document.querySelector("#pdf-start-page");
+const pdfEndPage = document.querySelector("#pdf-end-page");
+const pdfImportPages = document.querySelector("#pdf-import-pages");
 const countSelect = document.querySelector("#question-count");
 const activitySelect = document.querySelector("#activity");
 const styleSelect = document.querySelector("#question-style");
@@ -61,6 +67,10 @@ let savedSchedule = false;
 let delayedReviewId = null;
 let conflictBusy = false;
 let conflictVersion = 0;
+let importVersion = 0;
+let isImporting = false;
+let pdfFile = null;
+let pdfPageCount = 0;
 
 function updateInputState() {
   const length = notesInput.value.trim().length;
@@ -81,11 +91,142 @@ function updateInputState() {
     if (option.value !== "definition") option.disabled = appMode !== "ai";
   }
   if (appMode !== "ai") styleSelect.value = "definition";
-  generateButton.disabled = length < 120 || !appMode || isGenerating;
-  conflictButton.disabled = length < 120 || appMode !== "ai" || conflictBusy;
+  generateButton.disabled = length < 120 || !appMode || isGenerating || isImporting;
+  conflictButton.disabled = length < 120 || appMode !== "ai" || conflictBusy || isImporting;
+  pdfImportPages.disabled = isImporting;
   if (!isGenerating) {
     generateButton.innerHTML = `${isCards ? "Create cards" : teachback ? "Create teach-back" : "Create quiz"} <span aria-hidden="true">↗</span>`;
   }
+}
+
+function loadMammoth() {
+  if (window.mammoth) return Promise.resolve(window.mammoth);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/vendor/mammoth.js";
+    script.onload = () => resolve(window.mammoth);
+    script.onerror = () => reject(new Error("Could not load the Word file reader. Restart the server and try again."));
+    document.head.appendChild(script);
+  });
+}
+
+async function extractPdfPages(pdf, startPage, endPage, allowPartial) {
+  let text = "";
+  let lastPage = startPage - 1;
+  for (let pageNumber = startPage; pageNumber <= endPage; pageNumber++) {
+    const page = await pdf.getPage(pageNumber);
+    const content = await page.getTextContent();
+    const pageText = content.items.map((item) => (item.str || "") + (item.hasEOL ? "\n" : "")).join("").trim();
+    const combined = text && pageText ? `${text}\n${pageText}` : text || pageText;
+    if (combined.length > 20_000) {
+      if (allowPartial && text) break;
+      throw new RangeError("The selected PDF pages exceed 20,000 characters. Choose a smaller page range or copy part of the text.");
+    }
+    text = combined;
+    lastPage = pageNumber;
+  }
+  return { text, lastPage };
+}
+
+async function extractFileText(file, extension, range) {
+  if (extension === "txt" || extension === "md") {
+    try {
+      return { text: new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()) };
+    } catch {
+      throw new Error("Could not read this text file as UTF-8.");
+    }
+  }
+  if (extension === "docx") {
+    const mammoth = await loadMammoth();
+    try {
+      return { text: (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value };
+    } catch {
+      throw new Error("Could not read this Word file. Check that it is a valid, unprotected DOCX.");
+    }
+  }
+  const pdfjs = await import("/vendor/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.mjs";
+  const loadingTask = pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+  let totalPages = 0;
+  try {
+    const pdf = await loadingTask.promise;
+    totalPages = pdf.numPages;
+    const startPage = range?.start || 1;
+    const endPage = range?.end || pdf.numPages;
+    if (startPage > endPage || endPage > pdf.numPages) {
+      throw new RangeError(`Choose a valid page range between 1 and ${pdf.numPages}.`);
+    }
+    const result = await extractPdfPages(pdf, startPage, endPage, !range);
+    return { ...result, startPage, totalPages: pdf.numPages };
+  } catch (error) {
+    if (error instanceof RangeError) {
+      error.totalPages = totalPages;
+      throw error;
+    }
+    throw new Error("Could not read this PDF. Check that it is a valid, unprotected PDF.");
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+function showPdfPages(file, totalPages, startPage, endPage) {
+  pdfFile = file;
+  pdfPageCount = totalPages;
+  pdfStartPage.value = startPage;
+  pdfEndPage.value = endPage;
+  pdfStartPage.max = pdfEndPage.max = totalPages;
+  pdfPages.hidden = false;
+}
+
+async function importNotes(file, range = null) {
+  const version = ++importVersion;
+  const extension = file.name.split(".").pop().toLowerCase();
+  isImporting = true;
+  uploadStatus.textContent = "Reading file…";
+  showError("");
+  updateInputState();
+  try {
+    if (!["txt", "md", "pdf", "docx"].includes(extension)) {
+      throw new Error("Choose a TXT, Markdown, PDF, or DOCX file.");
+    }
+    if (file.size > 5 * 1024 * 1024) throw new Error("Choose a file no larger than 5 MB.");
+    const result = await extractFileText(file, extension, range);
+    const text = result.text.trim();
+    if (version !== importVersion) return;
+    if (!text) throw new Error(extension === "pdf"
+      ? "No text was found. Scanned PDFs need OCR before import."
+      : "No text was found in this file.");
+    if (text.length > 20_000) throw new Error("The extracted notes exceed 20,000 characters. Import a shorter file.");
+    if (extension === "pdf") {
+      showPdfPages(file, result.totalPages, result.startPage, result.lastPage);
+    }
+    notesInput.value = text;
+    conflictVersion++;
+    conflictResults.innerHTML = "";
+    uploadStatus.textContent = extension === "pdf"
+      ? `Imported pages ${result.startPage}–${result.lastPage} of ${result.totalPages} from ${file.name}.${result.lastPage < result.totalPages && !range ? " Remaining pages were not imported; choose another page range below." : ""} Only selectable text is included.`
+      : `Imported ${file.name}. Review and edit the text below.`;
+  } catch (error) {
+    if (version === importVersion) {
+      if (extension === "pdf" && error instanceof RangeError && error.totalPages) {
+        showPdfPages(file, error.totalPages, range?.start || 1, range?.end || error.totalPages);
+      }
+      uploadStatus.textContent = "Import failed; your existing notes were kept.";
+      showError(error.message || "Could not import this file.");
+    }
+  } finally {
+    if (version === importVersion) {
+      isImporting = false;
+      updateInputState();
+    }
+  }
+}
+
+function cancelImport() {
+  if (!isImporting) return;
+  importVersion++;
+  isImporting = false;
+  uploadStatus.textContent = "Import canceled because the notes changed.";
 }
 
 function showError(message) {
@@ -707,7 +848,7 @@ async function generateSprint() {
     if (!response.ok) throw new Error(payload.error || "Could not create study material from those notes.");
     if (version !== sessionVersion) return;
     const items = activity === "cards" ? payload.cards : payload.questions;
-    if (!Array.isArray(items) || items.length < 3) {
+    if (!Array.isArray(items) || items.length < 1) {
       throw new Error("The notes didn’t support enough reliable study material. Add more definitions or key ideas and try again.");
     }
     sessionNotes = submittedNotes;
@@ -775,18 +916,39 @@ async function checkContradictions() {
 }
 
 notesInput.addEventListener("input", () => {
+  cancelImport();
   conflictVersion++;
   conflictResults.innerHTML = "";
   updateInputState();
 });
 activitySelect.addEventListener("change", updateInputState);
 sampleButton.addEventListener("click", () => {
+  cancelImport();
   conflictVersion++;
   conflictResults.innerHTML = "";
   notesInput.value = SAMPLE_NOTES;
   updateInputState();
   showError("");
   notesInput.focus();
+});
+notesFile.addEventListener("change", () => {
+  const file = notesFile.files[0];
+  notesFile.value = "";
+  if (file) {
+    pdfFile = null;
+    pdfPageCount = 0;
+    pdfPages.hidden = true;
+    importNotes(file);
+  }
+});
+pdfImportPages.addEventListener("click", () => {
+  const start = Number(pdfStartPage.value);
+  const end = Number(pdfEndPage.value);
+  if (!pdfFile || !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || start > end || end > pdfPageCount) {
+    showError(`Choose a valid page range between 1 and ${pdfPageCount}.`);
+    return;
+  }
+  importNotes(pdfFile, { start, end });
 });
 generateButton.addEventListener("click", generateSprint);
 conflictButton.addEventListener("click", checkContradictions);

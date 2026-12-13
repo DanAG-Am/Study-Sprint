@@ -8,7 +8,7 @@ Built as an individual submission concept for **SLAY HACKS 2026**.
 
 ## What it does
 
-- Paste notes and choose a 3- or 5-question sprint.
+- Paste notes or import a TXT, Markdown, PDF, or DOCX file, and choose a 3- or 5-question sprint.
 - Practice one question at a time, with clear correct/incorrect feedback.
 - Rate your confidence before checking an answer; confident mistakes are flagged in the recap.
 - See a confidence calibration breakdown and optionally save aggregate counts across quizzes in this browser.
@@ -26,13 +26,16 @@ Built as an individual submission concept for **SLAY HACKS 2026**.
 
 ## Run locally
 
-Requirements: Node.js 20 or newer. There are no package dependencies.
+Requirements: Node.js 20 or newer.
 
 ```sh
+npm install
 npm start
 ```
 
 Open [http://localhost:3000](http://localhost:3000). In local demo mode, choose **Use sample notes** and create a quiz. The local question generator is deterministic and designed for definition-style notes; it does not call an AI provider.
+
+To import notes, select a `.txt`, `.md`, `.pdf`, or `.docx` file (up to 5 MB). The browser extracts its text and replaces the text box contents; review and edit the result before creating a session. Extracted notes must fit the 20,000-character limit. For longer PDFs, the first pages that fit are imported and you can choose another page range; a single page over the limit must be copied in smaller sections. Only selectable PDF text is imported, not text in images. PDF text order and formatting may differ from the original; scanned/image-only PDFs and password-protected files cannot be imported. Files are processed in the browser, not uploaded; in AI mode the extracted notes are sent to Gemini when you request AI features.
 
 Run the automated tests with:
 
@@ -48,7 +51,7 @@ The app uses the Gemini API from the server. The API key is never sent to the br
 cp .env.example .env
 ```
 
-Set `GEMINI_API_KEY` and, optionally, `GEMINI_MODEL` in your environment, then start the server. Node does not load `.env` files automatically; export the variables in your shell or use your preferred local environment manager. Existing `OPENAI_*` settings no longer enable AI mode. For example:
+Set `GEMINI_API_KEY` and, optionally, `GEMINI_MODEL` in your environment, then start the server. Node does not load `.env` files automatically; export the variables in your shell or use your preferred local environment manager.
 
 ```sh
 export GEMINI_API_KEY="your-key"
@@ -62,7 +65,7 @@ Keep all keys in server-side environment variables and never commit them.
 
 ## Grounding and limitations
 
-AI output is treated as untrusted. The server requires at least three well-formed questions, three or four distinct options per question, an answer that matches one option, and an exact evidence excerpt contained in the submitted notes. Flashcard terms and definitions must also appear in their exact source excerpt. It rejects the whole response if items fail validation; it does not silently replace invalid AI output with demo content.
+AI output is treated as untrusted. The app requests a structured response and accepts one or more well-formed questions or flashcards, up to the requested count. Questions need distinct options and an answer matching one option. For AI generation, the server splits the notes into numbered passages, asks the model to select a supporting passage, and attaches the original passage itself; it rejects invalid passage references. Answers and flashcard definitions may be paraphrased, so check that they actually follow from the citation. Invalid output is retried once with the provider, then rejected if it still fails; it is not silently replaced with demo content. A retry sends the notes to the provider again and may consume additional quota.
 
 This evidence check improves traceability but does not prove that an explanation, comparison, or scenario is correct or that a quoted passage fully supports every interpretation. Review generated material against your original notes. For a confident mistake, AI receives the original question, selected answer, source passage, and your written reasoning; it generates a comparison and a new question. Validation requires a source quote, the original correct answer, and a differently worded question, but cannot prove the new question tests the same concept in a genuinely different way. If the provider cannot produce a supported retest, the app shows an error rather than repeating the original question. In local demo mode, AI comparison and retesting are unavailable, but the original review round still works. Local generation only extracts simple definition-style sentences and may not work well with every note format. A request for five items may return fewer when fewer usable definitions are available.
 

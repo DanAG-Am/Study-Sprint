@@ -7,6 +7,10 @@
     "start": "node server.js",
     "test": "node --test"
   },
+  "dependencies": {
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "4.10.38"
+  },
   "engines": {
     "node": ">=20"
   }
